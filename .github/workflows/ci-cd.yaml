@@ -13,8 +13,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Test the Python scripts
+      - name: Test the application health checker
         run: python3 -m unittest discover -s tests -v
+
+      - name: Test the system health script
+        # A memory limit of 0 must always give an alert
+        run: |
+          bash scripts/system_health.sh
+          MEMORY_LIMIT=0 bash scripts/system_health.sh | grep "ALERT: Memory"
 
       - name: Set the image name
         # ",," converts to lowercase, which image names require

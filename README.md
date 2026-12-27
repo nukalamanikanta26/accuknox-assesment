@@ -18,7 +18,7 @@ browser --HTTPS--> Service (443) --> nginx (8443) --HTTP--> wisecow (4499)
 | `k8s/` | Kubernetes manifests |
 | `scripts/deploy.sh` | Creates the TLS certificate and deploys the application |
 | `.github/workflows/ci-cd.yaml` | CI/CD pipeline |
-| `scripts/log_analyzer.py` | Problem 2: log file analyzer |
+| `scripts/system_health.sh` | Problem 2: system health monitoring |
 | `scripts/app_health_checker.py` | Problem 2: application health checker |
 
 ## Run locally
@@ -46,7 +46,7 @@ Kubernetes secret, not in Git.
 
 Every push to `main`:
 
-1. tests the Python scripts,
+1. tests the Problem 2 scripts,
 2. builds the image,
 3. deploys it to a temporary kind cluster and checks it over HTTPS,
 4. pushes the image to GitHub Container Registry,
@@ -62,11 +62,12 @@ The cluster must be reachable from the internet, and the image must be public.
 ## Problem 2 scripts
 
 ```bash
-python3 scripts/log_analyzer.py tests/data/access.log
+bash scripts/system_health.sh
 python3 scripts/app_health_checker.py https://example.com
 ```
 
-They need Python 3.10 or newer and no extra packages.
+The first script needs Linux. It checks CPU, memory, disk and processes, and saves
+alerts to `system_health.log`. The second one needs Python 3.10 or newer.
 
 ## Known limitation
 

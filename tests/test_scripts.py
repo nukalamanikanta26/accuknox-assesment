@@ -6,18 +6,6 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 # Run from the repository root
 sys.path.insert(0, "scripts")
 from app_health_checker import check
-from log_analyzer import analyze
-
-
-class LogAnalyzerTest(unittest.TestCase):
-    def test_sample_log(self):
-        with open("tests/data/access.log") as log_file:
-            ips, pages, statuses = analyze(log_file)
-
-        self.assertEqual(statuses.total(), 10)
-        self.assertEqual(statuses["404"], 3)
-        self.assertEqual(pages["/products"], 3)
-        self.assertEqual(ips["192.0.2.99"], 4)
 
 
 class FakeApp(BaseHTTPRequestHandler):

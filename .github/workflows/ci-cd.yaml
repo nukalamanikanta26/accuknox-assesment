@@ -1,0 +1,62 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write   # needed to push to ghcr.io
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test the Python scripts
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Set the image name
+        # ",," converts to lowercase, which image names require
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}" >> "$GITHUB_ENV"
+
+      - name: Build the image
+        run: docker build -t "$IMAGE" .
+
+      - name: Deploy to a temporary kind cluster
+        run: |
+          kind create cluster --config kind-config.yaml --wait 120s
+          kind load docker-image "$IMAGE"
+          bash scripts/deploy.sh "$IMAGE"
+
+      - name: Check the application over HTTPS
+        run: |
+          curl --fail --retry 5 --retry-all-errors --cacert tls.crt https://localhost:8443
+          python3 scripts/app_health_checker.py https://localhost:8443 --ca-cert tls.crt
+
+      - name: Show details if something failed
+        if: failure()
+        run: |
+          kubectl -n wisecow describe pods
+          kubectl -n wisecow logs -l app=wisecow --all-containers
+
+      - name: Push the image
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+
+  # Only runs if a real cluster has been configured (see README)
+  deploy:
+    needs: build
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Deploy to the real cluster
+        env:
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+        run: |
+          mkdir -p ~/.kube
+          echo "$KUBE_CONFIG" | base64 -d > ~/.kube/config
+          bash scripts/deploy.sh "ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}"

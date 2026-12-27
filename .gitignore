@@ -1,0 +1,9 @@
+# Never commit TLS material or cluster credentials.
+*.key
+*.crt
+*.pem
+kubeconfig*
+
+__pycache__/
+*.log
+!tests/data/*.log

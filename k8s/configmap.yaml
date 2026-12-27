@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: wisecow
+data:
+  default.conf: |
+    server {
+        listen 8443 ssl;
+
+        ssl_certificate     /etc/nginx/tls/tls.crt;
+        ssl_certificate_key /etc/nginx/tls/tls.key;
+
+        location / {
+            # wisecow runs in the same pod, so it is reachable on localhost
+            proxy_pass http://127.0.0.1:4499;
+            proxy_http_version 1.0;
+
+            # wisecow does not say that its response is HTML
+            add_header Content-Type text/html;
+        }
+    }
